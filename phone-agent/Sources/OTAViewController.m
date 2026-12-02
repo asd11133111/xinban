@@ -464,10 +464,11 @@ static UIColor *XWCardBG(void) { return [UIColor colorWithRed:0.96 green:0.97 bl
     y += cardH + 12;
 
     // 自动模式 + 进度
-    UILabel *auto = [[UILabel alloc] initWithFrame:CGRectMake(18, y, W - 140, 20)];
-    auto.text = @"下载完成后自动关监管";
-    auto.font = [UIFont systemFontOfSize:12];
-    [scroll addSubview:auto];
+    UILabel *autoLabel = [[UILabel alloc] initWithFrame:CGRectMake(18, y, W - 140, 20)];
+    autoLabel.text = @"下载完成后自动关监管";
+    autoLabel.font = [UIFont systemFontOfSize:12];
+    autoLabel.textColor = XWGray();
+    [scroll addSubview:autoLabel];
 
     UISwitch *sw = [[UISwitch alloc] initWithFrame:CGRectMake(W - 70, y - 6, 51, 31)];
     sw.on = NO;

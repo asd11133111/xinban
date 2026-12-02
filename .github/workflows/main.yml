@@ -1,0 +1,70 @@
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Theos
+        uses: Randomblock1/theos-action@v1
+
+      - name: Build IPA
+        working-directory: phone-agent
+        run: make clean && make package FINALPACKAGE=1
+
+      - name: Verify IPA
+        working-directory: phone-agent
+        run: |
+          set -e
+          echo "===== packages ====="
+          ls -la packages/
+          IPA=$(ls packages/*.ipa | head -1)
+          echo "IPA = $IPA"
+
+          echo ""
+          echo "===== 包内结构 ====="
+          unzip -l "$IPA"
+
+          APP_DIR="$(unzip -Z1 "$IPA" | grep -E '^Payload/[^/]+\.app/$' | head -1)"
+          APP_DIR="${APP_DIR%/}"
+          echo "APP_DIR = $APP_DIR"
+          test -n "$APP_DIR" || { echo "没有找到 .app 目录，IPA 结构不对"; exit 1; }
+
+          EXEC="$(unzip -p "$IPA" "${APP_DIR}/Info.plist" | grep -A1 CFBundleExecutable | grep -o '<string>[^<]*</string>' | head -1 | sed 's#<string>##;s#</string>##')"
+          echo "CFBundleExecutable = $EXEC"
+          test -n "$EXEC" || { echo "Info.plist 里没有 CFBundleExecutable"; exit 1; }
+
+          if unzip -Z1 "$IPA" | grep -qE "^${APP_DIR}/${EXEC}$"; then
+            echo "OK: 主程序在包内，TrollStore 能找到"
+          else
+            echo "FAIL: 主程序 $EXEC 不在包里 —— 这就是「装不上 / 303」"
+            exit 1
+          fi
+
+          if unzip -p "$IPA" "${APP_DIR}/${EXEC}" | grep -aq "root-helper"; then
+            echo "OK: 提权代码已编进主程序"
+          else
+            echo "WARN: 主程序里没搜到 root-helper 字样（可能被优化，通常不影响）"
+          fi
+
+      - name: Make TIPA
+        working-directory: phone-agent
+        run: |
+          for f in packages/*.ipa; do
+            cp -f "$f" "packages/小旺数码-四步版.tipa"
+          done
+          ls -la packages/
+
+      - name: Upload
+        uses: actions/upload-artifact@v4
+        with:
+          name: 小旺数码-四步版
+          path: |
+            phone-agent/packages/*.ipa
+            phone-agent/packages/*.tipa
+          if-no-files-found: error

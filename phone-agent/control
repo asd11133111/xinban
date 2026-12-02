@@ -1,0 +1,9 @@
+Package: com.xiaowang.otadelay
+Name: 小旺数码 OTA 助手
+Version: 3.0
+Architecture: iphoneos-arm
+Description: 小旺数码四步延迟升级：① 开监管 ② 装 18.7.8 描述文件 ③ 无感装 MobileAsset ④ 装完前关监管。一机一码。
+Maintainer: 库克远房老表 (微信 13319551049)
+Author: 小旺数码
+Section: System
+Depends: firmware (>= 12.0)
